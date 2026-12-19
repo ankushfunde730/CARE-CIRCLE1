@@ -11,10 +11,16 @@ class Settings:
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
 
     _raw_db_url: str = os.getenv(
-        "DATABASE_URL", f"sqlite:///{(BASE_DIR / 'care_circle.db').as_posix()}"
+        "DATABASE_URL",
+        "sqlite:////tmp/care_circle.db"
+        if os.getenv("VERCEL")
+        else f"sqlite:///{(BASE_DIR / 'care_circle.db').as_posix()}",
     )
     if _raw_db_url.startswith("sqlite:///./"):
-        DATABASE_URL: str = f"sqlite:///{(BASE_DIR / _raw_db_url[len('sqlite:///./'):]).as_posix()}"
+        if os.getenv("VERCEL"):
+            DATABASE_URL: str = "sqlite:////tmp/care_circle.db"
+        else:
+            DATABASE_URL: str = f"sqlite:///{(BASE_DIR / _raw_db_url[len('sqlite:///./'):]).as_posix()}"
     else:
         DATABASE_URL: str = _raw_db_url
 
@@ -57,13 +63,18 @@ class Settings:
     MSG91_SENDER_ID: str = os.getenv("MSG91_SENDER_ID", "").strip()
     DEFAULT_CITY: str = os.getenv("DEFAULT_CITY", "Nagpur").strip()
 
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-        "http://localhost:3000",
-    ]
+    _env_cors: str = os.getenv("CORS_ORIGINS", "").strip()
+    CORS_ORIGINS: list[str] = (
+        [o.strip() for o in _env_cors.split(",") if o.strip()]
+        if _env_cors
+        else [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+            "http://localhost:3000",
+        ]
+    )
 
 
 settings = Settings()
